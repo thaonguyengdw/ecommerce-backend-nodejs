@@ -6,7 +6,7 @@ const { findCartById } = require("../models/repositories/cart.repo")
 
 const { checkProductByServer } = require("../models/repositories/product.repo")
 const { getDiscountAmount } = require("./discount.service")
-const { acquireLock, releaseLock } = require("./redis.server")
+const { acquireLock } = require("./redis.server")
 const { order } = require('../models/order.model')
 
 class CheckoutService {
@@ -136,15 +136,11 @@ class CheckoutService {
         const products = shop_order_ids_new.flatMap( order => order.item_products)
         console.log(`[1:]`, products)
         const acquireProduct = []
-        for( let i = 0; i < array.length; i++){
-            const element = array[i]
+        for (let i = 0; i < products.length; i++) {
             const { productId, quantity } = products[i];
-            //khoa lac quan
+            //khoa bi quan (distributed lock), acquireLock tu nha lock sau khi tru kho
             const keyLock = await acquireLock(productId, quantity, cartId)
-            acquireProduct.push( keyLock ? true : false)
-            if(keyLock){
-                await releaseLock(keyLock) 
-            }
+            acquireProduct.push(!!keyLock)
         }
 
         //check neu co mot san pham het hang trong kho

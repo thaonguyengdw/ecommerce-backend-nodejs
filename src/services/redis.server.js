@@ -1,95 +1,50 @@
 'use strict'
 
 const redis = require('redis')
-const { promisify } = require('util')
+const { randomUUID } = require('crypto')
 const { reservationInventory } = require('../models/repositories/inventory.repo')
 
 const redisClient = redis.createClient()
 
-/* redisClient.ping((err, result) => {
-    if(err){
-        console.log('Error connecting to Redis::', err)
-    }else {
-        console.log(`Connected to Redis`)
-    }
-})
-// Function to reconnect or handle connection logic
-// Promisify Redis commands
-const getAsync = promisify(redisClient.get).bind(redisClient);
-async function performRedisOperation() {
-    try {
-        // Check if the client is connected before performing operations
-        if (!redisClient.connect) {
-            await connectToRedis(); 
-        }
-        const result = await getAsync('someKey');
-        console.log('Result from Redis:', result);
-    } catch (error) {
-        console.error('Error:', error.message);
-    }
-}
-
-function connectToRedis() {
-    return new Promise((resolve, reject) => {
-        redisClient.on('connect', () => {
-            console.log('Reconnected to Redis');
-            resolve();
-        });
-
-        redisClient.on('error', (err) => {
-            console.error('Error reconnecting to Redis:', err);
-            reject(err);
-        });
-
-        redisClient.connect();
-    });
-}
-
-// // Call the asynchronous function
-// performRedisOperation();
-//promisify: convert a func into a async await func */
-/* redisClient.ping((err, result) => {
-    if(err){
-        console.log('Error connecting to Redis::', err)
-    }else {
-        console.log(`Connected to Redis`)
-    }
-}) */
-
-const pexpire = promisify(redisClient.pExpire).bind(redisClient)
-const setnxAsync = promisify(redisClient.setNX).bind(redisClient)
+redisClient.on('error', (err) => console.error('Redis Client Error::', err))
+redisClient.connect()
+    .then(() => console.log('Connected to Redis'))
+    .catch((err) => console.error('Error connecting to Redis::', err))
 
 const acquireLock = async (productId, quantity, cartId) => {
-    const key = `lock_v2023_${productId}`
-    const retryTimes = 10;
-    const exprireTime = 3000; //3 seconds tam lock
+    const key = `lock_v2026_${productId}`
+    const token = randomUUID()
+    const retryTime = 10
+    const expireTime = 3000
 
-    for(let i = 0; i < retryTimes.length; i++){
-        // tao mot key, thang nao nam giu duoc vao thanh toan
-        const result = await setnxAsync(key, exprireTime)
-        // neu tra ve = 0 thì có r thì dc vao
-        // neu tra ve = 1 thi tao moi
-        console.log(`result:::`, result)
-        if(result === 1){
-            // thao tac voi inventory (kho)
-            const isReservation = await reservationInventory({
-                productId, quantity, cartId
-            })
-            if(isReservation.modifiedCount){
-                await pexpire(key, exprireTime)
-                return key
+    for (let i = 0; i < retryTime; i++) {
+        //SET NX PX: Tạo key + TTL trong 1 lệnh atomic
+        const result = await redisClient.set(key, token, { NX: true, PX: expireTime })
+        if (result === 'OK') {
+            try {
+                const isReservation = await reservationInventory({ productId, quantity, cartId })
+                return isReservation.modifiedCount ? { key, token } : null
+            } finally {
+                //Luôn trả lock ngay khi xong, không đợi hết TTL
+                await releaseLock({ key, token })
             }
-            return null;
-        }else{
-            await new Promise((resolve) => setTimeout(resolve, 50))
         }
+        await new Promise((resolve) => setTimeout(resolve, 50))
     }
+    return null
 }
 
-const releaseLock = async keyLock => {
-    const delAsyncKey = promisify(redisClient.del).bind(redisClient)
-    return await delAsyncKey(keyLock)
-}   
+//Chỉ xóa nếu lock vẫn thuộc về request của mình
+const releaseLock = async ({ key, token }) => {
+    return redisClient.eval(
+        `if redis.call('get', KEYS[1]) == ARGV[1] then
+            return redis.call('del', KEYS[1])
+        else
+            return 0
+        end`,
+        { keys: [key], arguments: [token] }
+    )
+}
 
 module.exports = {
     acquireLock,
