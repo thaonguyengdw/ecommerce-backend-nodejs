@@ -1,47 +1,48 @@
 'use strict'
 
-const DiscountService = require("../services/discount.service")
-const {OK,CREATED,SuccessResponse}  = require("../core/success.response")
+const DiscountService = require('../services/discount.service')
+const { OK, CREATED, SuccessResponse } = require('../core/success.response')
 
 class DiscountController {
-    createDiscountCode = async (req,res,next)=>{
+    createDiscountCode = async (req, res, next) => {
         new SuccessResponse({
-            message:"success code generate",
-            metadata: await DiscountService.createDiscount({
+            message: 'Generate code successfully!',
+            metadata: await DiscountService.createDiscountCode({
                 ...req.body,
-                shopId:req.user.UserId
-            })
+                shopId: req.user.userId,
+            }),
         }).send(res)
     }
 
-    getAllDiscountCode = async (req,res,next)=>{
+    getAllDiscountCodes = async (req, res, next) => {
+        console.log('req.user.userId', req.user.userId)
         new SuccessResponse({
-            message:"success code found",
+            message: 'Get all discount code by shop successfully!',
             metadata: await DiscountService.getAllDiscountCodesByShop({
                 ...req.query,
-                shopId:req.user.UserId
-            })
+                // shopId: req.user.userId,
+            }),
         }).send(res)
     }
 
-    getDiscountAmount = async (req,res,next)=>{
+    getDiscountAmount = async (req, res, next) => {
         new SuccessResponse({
-            message:"success code found",
-            metadata: await DiscountService.getAllDiscountCodesWithProduct({
-                ...req.body
-            })
-        }).send(res)
-    }
-
-    getAllDiscountCodeWithProduct = async (req,res,next)=>{
-        new SuccessResponse({
-            message:"success code found",
+            message: 'Get discount amount by user successully!',
             metadata: await DiscountService.getDiscountAmount({
-                ...req.body
-            })
+                ...req.body,
+            }),
         }).send(res)
     }
 
+    getAllDiscountCodesWithProducts = async (req, res, next) => {
+        new SuccessResponse({
+            message: 'Found code successfully!',
+            metadata: await DiscountService.getAllDiscountCodesWithProduct({
+                ...req.query,
+                // shopId: req.user.userId,
+            }),
+        }).send(res)
+    }
 }
 
 module.exports = new DiscountController()

@@ -1,31 +1,40 @@
-const { default: mongoose } = require("mongoose")
-const os =require('os') 
-const process = require('process')
-const _SECOND = 5000
-const countConnect = ()=>{
-    const num = mongoose.connect.length
-    console.log(`Number ${num}`)
-}
+const { default: mongoose } = require("mongoose");
+const os = require("os");
+const process = require("process");
+const _SECOND = 5000;
 
-// check over load 
+//Kiểm tra hệ thống có bao nhiêu connect
+const countConnect = () => {
+  const num = mongoose.connections.length;
+  console.log(`Number of connections:: ${num}`);
+  return num;
+};
+
+// check over load
 const checkOverload = () => {
-    setInterval(() =>{
-        const numConnect = mongoose.connect.length
-        const numCores = os.cpus.length
-        const memoryUsage = process.memoryUsage().rss
-        // example maxium number of connection base  on number of core
-        const maxConnection = numCores * 5 
-        console.log(`Active connection : ${numConnect}`)
-        console.log(`Memory usage ${memoryUsage/1024/1024} MB`)
+  setInterval(() => {
+    const numConnection = mongoose.connections.length;
 
-        if (numConnect > maxConnection)
-        {
-            console.log(`Connection overload detected-- ${numConnect}`)
-            // notifycation in here
-        }
-    },_SECOND) // Monitor every 5 second 
-}
-module.exports = {
-    countConnect
-    ,checkOverload
-}
+    //Đếm số cores CPU:
+    const numCores = os.cpus().length;
+
+    //Phương thức lấy memory usage
+    const memoryUsage = process.memoryUsage().rss;
+
+    // For example maxium number of connection base on number of core
+    // -> Số lượng connection lớn nhất dựa trên số cores
+    const maxConnections = numCores * 5;
+
+    console.log(`Active connections : ${numConnection}`);
+    console.log(`Memory usage ${memoryUsage / 1024 / 1024} MB`);
+
+    if (numConnection > maxConnections) {
+      console.log(`Connection overload detected!`);
+      // notifycation in here
+    }
+  }, _SECOND); // Monitor every 5 second
+};
+module.exports = { 
+  countConnect,
+  checkOverload,
+};

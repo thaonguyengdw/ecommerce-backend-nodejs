@@ -19,7 +19,11 @@ class LoggerService {
         this .client.on('ready',()=>{
             console.log(`Logged in as ${this.client.user.tag}`)
         })
-        this.client.login(TOKEN_DISCORD)
+        if(TOKEN_DISCORD){
+            this.client.login(TOKEN_DISCORD).catch(e=>console.error('Discord login failed:',e.message))
+        }else{
+            console.warn('TOKEN_DISCORD is not set, skip Discord logger login')
+        }
     }
     sendToFormatCode(logData)
     {

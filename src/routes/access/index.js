@@ -1,16 +1,22 @@
-const express =require('express')
-const accessController =require('../../controller/access.controller')
-const route= express.Router();
-const asyncHandler = require('../../helpers/asyncHandler');
-const { authentication,authenticationV2 } = require('../../auth/authUtils');
+'use strict'
 
-// signUp 
-route.post('/shop/signup', asyncHandler(accessController.signUp))
-route.post('/shop/signin', asyncHandler(accessController.login))
-//authentication///
-route.use(authenticationV2)
-/////
-route.post('/shop/logout',asyncHandler(accessController.logout))
-route.post('/shop/handlerRefreshToken',asyncHandler(accessController.handlerRefreshToken))
+const express = require('express')
+const accessController = require('../../controller/access.controller')
+const { asyncHandler } = require('../../helpers/asyncHandler')
+const { authenticationV2 } = require('../../auth/authUtils')
+const router = express.Router()
 
-module.exports=route
+//signup
+router.post('/shop/signup', asyncHandler(accessController.signUp))
+router.post('/shop/login', asyncHandler(accessController.login))
+
+//authentication 
+router.use(authenticationV2)
+
+router.post('/shop/logout', asyncHandler(accessController.logout))
+router.post('/shop/handlerRefreshToken', asyncHandler(accessController.handlerRefreshToken))
+
+
+
+
+module.exports = router

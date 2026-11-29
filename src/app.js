@@ -24,24 +24,32 @@ const productTest =require('./test/product.test')
 productTest.purchaseProduct('product:001',10)
 // init db
 require('./dbs/init.mongodb')
-//const {checkOverload} = require('./helpers/check.connect')
-//checkOverload();
-// init route
-app.use('/',require('./routes'))
+
+//Gọi countConnect() cách 1
+const { countConnect } = require('./helpers/check.connect')
+countConnect()
+
+const { checkOverload } = require('./helpers/check.connect')
+checkOverload();
+
+// init routes
+app.use('/', require('./routes'))
+
 // handling error
-app.use((req,res,next)=>{
+app.use((req, res, next) => {
     const error = new Error('Not found')
-    error.status=404
+    error.status = 404
     next(error)
 })
-app.use((error,req,res,next)=>{
-    const statusCode =error.status || 500
+
+app.use((error, req, res, next) => {
+    const statusCode = error.status || 500
     return res.status(statusCode).json({
-        status:'error',
-        code:statusCode,
-        message:error.message || 'Internal server error'
+        status: 'error',
+        code: statusCode,
+        stack: error.stack,
+        message: error.message || 'Internal Server Error'
     })
 })
-
 
 module.exports = app
