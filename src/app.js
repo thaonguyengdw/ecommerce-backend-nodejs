@@ -1,27 +1,25 @@
-require("dotenv").config()
-const express = require("express")
-const morgan = require("morgan")
-const {default:helmet} = require("helmet")
-const compression = require("compression")
+require('dotenv').config()
+const express = require('express')
+const morgan = require('morgan')
+const { default: helmet } = require('helmet')
+const compression = require('compression')
 const app = express()
 
 // init middlewares
-app.use(morgan("dev"))
+app.use(morgan('dev'))
 //morgan("combined") for product
 //morgan("common")
 //morgan("short")
 //morgan("tiny")
 //morgan("dev") for dev
 app.use(helmet())
-app.use(compression()) // giảm tải 
+app.use(compression()) // giảm tải
 app.use(express.json())
-app.use(express.urlencoded({
-    extended:true
-}))
-// test pub/sub redis 
-require('./test/inventory.test')
-const productTest =require('./test/product.test')
-productTest.purchaseProduct('product:001',10)
+app.use(
+    express.urlencoded({
+        extended: true,
+    })
+)
 // init db
 require('./dbs/init.mongodb')
 
@@ -30,7 +28,10 @@ const { countConnect } = require('./helpers/check.connect')
 countConnect()
 
 const { checkOverload } = require('./helpers/check.connect')
-checkOverload();
+checkOverload()
+
+// init discord bot (reply "hello" in channel)
+require('./loggers/discord.log')
 
 // init routes
 app.use('/', require('./routes'))
@@ -48,8 +49,19 @@ app.use((error, req, res, next) => {
         status: 'error',
         code: statusCode,
         stack: error.stack,
-        message: error.message || 'Internal Server Error'
+        message: error.message || 'Internal Server Error',
     })
 })
+
+// test pub/sub redis
+// Đặt cuối file: Redis chỉ bắt đầu connect sau khi các module nặng đã require xong,
+// tránh event loop bị chặn quá connectTimeout (5s) gây ConnectionTimeoutError
+// Chỉ publish sau khi subscribe xong, nếu không message có thể bị mất
+// (Redis Pub/Sub không lưu message cho subscriber đến sau)
+const inventoryTest = require('./test/inventory.test')
+const productTest = require('./test/product.test')
+inventoryTest.ready
+    .then(() => productTest.purchaseProduct('product:001', 10))
+    .catch((err) => console.error('Redis Pub/Sub test error:', err))
 
 module.exports = app

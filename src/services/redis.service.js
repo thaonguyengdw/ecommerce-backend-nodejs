@@ -130,7 +130,7 @@ const { randomUUID } = require('crypto')
 const { reservationInventory } = require('../models/repositories/inventory.repo')
 
 const redisClient = redis.createClient()
-redisClient.options('error', (err) => console.error('Redis Client Error:', err))
+redisClient.on('error', (err) => console.error('Redis Client Error:', err))
 redisClient.connect().catch(console.error)
 
 //Đây là distributed lock (khóa phân tán) bằng Redis, dùng khi checkout.

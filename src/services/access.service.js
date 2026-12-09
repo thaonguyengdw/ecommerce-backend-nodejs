@@ -203,7 +203,7 @@ const authUtils = require('../auth/authUtils')
 const { getInfoData } = require('../utils/index')
 const bcrypt = require('bcrypt')
 const crypto = require('crypto')
-const { BadRequestEror, AuthFailureError, ForbiddenError } = require("../core/error.response")
+const { BadRequestError, AuthFailureError, ForbiddenError } = require("../core/error.response")
 const { findByEmail } = require("./shop.service")
 
 
@@ -314,7 +314,7 @@ class AccessService {
     static login = async ({ email, password, refreshToken = null}) => {
         //1.
         const foundShop = await findByEmail({ email })
-        if(!foundShop) throw new BadRequestEror('Shop not registered')
+        if(!foundShop) throw new BadRequestError('Shop not registered')
 
         //2.
         const match = bcrypt.compare(password, foundShop.password)
@@ -348,7 +348,7 @@ class AccessService {
 
             console.log("holderShop", holderShop)
             if(holderShop) {
-                throw new BadRequestEror('Error: Shop already registerd!')
+                throw new BadRequestError('Error: Shop already registerd!')
             }
 
             //Hash password với độ phức tạp bằng 10
@@ -376,7 +376,7 @@ class AccessService {
                 })
 
                 if(!keyStore) {
-                    //throw new BadRequestEror('Error: Shop already registerd!')
+                    //throw new BadRequestError('Error: Shop already registerd!')
                     return {
                         code: 'xxx',
                         message: 'publicKeyKeyString error'
