@@ -5,7 +5,8 @@ class RedisPubSubService {
     constructor() {
         // redis v4: client ở chế độ subscribe không chạy được lệnh khác
         // => publisher và subscriber phải là 2 connection riêng
-        this.publisher = Redis.createClient()
+        // REDIS_URL không đặt thì redis v4 dùng mặc định redis://localhost:6379
+        this.publisher = Redis.createClient({ url: process.env.REDIS_URL })
         this.subscriber = this.publisher.duplicate()
 
         this.publisher.on('error', (err) => console.error('Redis Publisher Error:', err))
@@ -25,6 +26,11 @@ class RedisPubSubService {
     async subscribe(channel, callback) {
         await this.ready
         await this.subscriber.subscribe(channel, callback)
+    }
+
+    // đóng cả 2 kết nối khi tắt server
+    async close() {
+        await Promise.allSettled([this.publisher.quit(), this.subscriber.quit()])
     }
 }
 

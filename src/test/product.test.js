@@ -7,7 +7,8 @@ class ProductServiceTest {
             quantity,
         }
         console.log('productId----', productId)
-        redisPubSubService.publish('purchase_events', JSON.stringify(order))
+        // return promise để nơi gọi bắt được lỗi publish (.catch ở app.js)
+        return redisPubSubService.publish('purchase_events', JSON.stringify(order))
     }
 }
 

@@ -58,10 +58,19 @@ app.use((error, req, res, next) => {
 // tránh event loop bị chặn quá connectTimeout (5s) gây ConnectionTimeoutError
 // Chỉ publish sau khi subscribe xong, nếu không message có thể bị mất
 // (Redis Pub/Sub không lưu message cho subscriber đến sau)
-const inventoryTest = require('./test/inventory.test')
-const productTest = require('./test/product.test')
-inventoryTest.ready
-    .then(() => productTest.purchaseProduct('product:001', 10))
-    .catch((err) => console.error('Redis Pub/Sub test error:', err))
+// Chỉ chạy khi TEST_PUBSUB=true, để production không tự subscribe/publish và mở kết nối Redis
+if (process.env.TEST_PUBSUB === 'true') {
+    const inventoryTest = require('./test/inventory.test')
+    const productTest = require('./test/product.test')
+    inventoryTest.ready
+        .then(() => productTest.purchaseProduct('product:001', 10))
+        .catch((err) => console.error('Redis Pub/Sub test error:', err))
+
+    // Ctrl+C: đóng 2 kết nối Redis rồi mới thoát
+    process.once('SIGINT', async () => {
+        await require('./services/redisPubSub.service').close()
+        process.exit(0)
+    })
+}
 
 module.exports = app

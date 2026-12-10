@@ -5,7 +5,15 @@ class InventoryServiceTest {
         // Giữ lại promise để bên ngoài đợi subscribe xong rồi mới publish
         this.ready = redisPubSubService.subscribe('purchase_events', (message) => {
             console.log('Received message:', message)
-            InventoryServiceTest.updateInventory(JSON.parse(message))
+            // message sai định dạng không được làm hỏng listener của redis client
+            let order
+            try {
+                order = JSON.parse(message)
+            } catch (err) {
+                console.error('Invalid message on purchase_events:', message, err.message)
+                return
+            }
+            InventoryServiceTest.updateInventory(order)
         })
     }
     static updateInventory({ productId, quantity }) {
