@@ -62,8 +62,13 @@ app.use((error, req, res, next) => {
 if (process.env.TEST_PUBSUB === 'true') {
     const inventoryTest = require('./test/inventory.test')
     const productTest = require('./test/product.test')
-    inventoryTest.ready
-        .then(() => productTest.purchaseProduct('product:001', 10))
+
+    console.log('inventoryTest.subscribed---1', inventoryTest.subscribed)
+    inventoryTest.subscribed
+        .then((result) => {
+            console.log(`Subscribed ${result} xong, bắt đầu publish`)
+            return productTest.purchaseProduct('product:001', 10)
+        })
         .catch((err) => console.error('Redis Pub/Sub test error:', err))
 
     // Ctrl+C: đóng 2 kết nối Redis rồi mới thoát
