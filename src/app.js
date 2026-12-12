@@ -63,7 +63,6 @@ if (process.env.TEST_PUBSUB === 'true') {
     const inventoryTest = require('./test/inventory.test')
     const productTest = require('./test/product.test')
 
-    console.log('inventoryTest.subscribed---1', inventoryTest.subscribed)
     inventoryTest.subscribed
         .then((result) => {
             console.log(`Subscribed ${result} xong, bắt đầu publish`)

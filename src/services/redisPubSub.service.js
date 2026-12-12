@@ -4,12 +4,12 @@ const Redis = require('redis')
 class RedisPubSubService {
     constructor() {
         /*
+        // redis v4: client ở chế độ subscribe không chạy được lệnh khác
         Vì sao phải tách hai kết nối? Khi một kết nối đã gửi SUBSCRIBE,
          Redis chuyển nó sang chế độ subscribe. Ở chế độ này kết nối chỉ được chạy các lệnh liên quan 
          tới subscribe (SUBSCRIBE, UNSUBSCRIBE, PSUBSCRIBE, PING...), còn PUBLISH, GET, SET đều bị từ chối.
          Vì vậy nếu chỉ có một kết nối, sau khi subscribe sẽ không publish được nữa.
         */
-        // redis v4: client ở chế độ subscribe không chạy được lệnh khác
         // => publisher và subscriber phải là 2 connection riêng
         // publisher: dùng để gửi lệnh PUBLISH.
         // subscriber: dùng để gửi lệnh SUBSCRIBE rồi ngồi chờ Redis đẩy message về.
